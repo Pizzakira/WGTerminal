@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
 Installs WGTerminal for the current user (no administrator rights needed):
-the three fonts, the PowerShell module and one Start-menu shortcut per theme.
+the fonts, the PowerShell module and two Start-menu shortcuts per theme (film cell and wide cell).
 .PARAMETER Desktop
 Also puts the shortcuts on the desktop.
 .PARAMETER Size
 Cell height in pixels used by the shortcuts (20 or 40 are pixel exact). Default: chosen from the screen DPI.
+.PARAMETER WideSize
+The same for the "large" shortcuts (30 or 60 are pixel exact).
 .PARAMETER Font
 Font used by the shortcuts: Scan (default), Solid or CRT.
 #>
@@ -13,6 +15,7 @@ Font used by the shortcuts: Scan (default), Solid or CRT.
 param(
     [switch]$Desktop,
     [int]$Size = 0,
+    [int]$WideSize = 0,
     [ValidateSet('Solid', 'Scan', 'CRT')][string]$Font = 'Scan'
 )
 $ErrorActionPreference = 'Stop'
@@ -59,16 +62,19 @@ $wsh = New-Object -ComObject WScript.Shell
 foreach ($folder in $folders) {
     New-Item -ItemType Directory -Force $folder | Out-Null
     foreach ($theme in $labels.Keys) {
-        $lnk = $wsh.CreateShortcut((Join-Path $folder "$($labels[$theme]).lnk"))
-        $lnk.TargetPath = $shell.Source
-        $sizeArg = if ($Size) { " -Size $Size" } else { '' }
-        $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $theme -Font $Font$sizeArg`""
-        $lnk.WorkingDirectory = '%USERPROFILE%'
-        $lnk.WindowStyle = 7
-        $lnk.Description = "Terminal WarGames - $theme"
-        $lnk.Save()
+        foreach ($wide in $false, $true) {
+            $suffix, $cellArg, $px = if ($wide) { ' - large', ' -Wide', $WideSize } else { '', '', $Size }
+            $lnk = $wsh.CreateShortcut((Join-Path $folder "$($labels[$theme])$suffix.lnk"))
+            $lnk.TargetPath = $shell.Source
+            $sizeArg = if ($px) { " -Size $px" } else { '' }
+            $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $theme -Font $Font$cellArg$sizeArg`""
+            $lnk.WorkingDirectory = '%USERPROFILE%'
+            $lnk.WindowStyle = 7
+            $lnk.Description = "Terminal WarGames - $theme$suffix"
+            $lnk.Save()
+        }
     }
     Write-Host "Raccourcis -> $folder"
 }
 Write-Host ''
-Write-Host 'Termine. Menu Demarrer > WGTerminal, ou dans une console : Start-WGTerminal Blue / Set-WGTheme Green'
+Write-Host 'Termine. Menu Demarrer > WGTerminal, ou dans une console : Start-WGTerminal Blue / Set-WGTheme Green (-Wide : plus grand et plus large)'

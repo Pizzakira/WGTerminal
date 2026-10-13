@@ -1,5 +1,5 @@
 # Launches Start-WGTerminal with the given arguments, screenshots the new window, closes it.
-param([string]$Out, [string]$Theme = 'Blue', [string]$Font = 'Scan', [int]$Size = 0, [int]$Wait = 5, [int]$ExistingPid = 0)
+param([string]$Out, [string]$Theme = 'Blue', [string]$Font = 'Scan', [int]$Size = 0, [int]$Wait = 5, [int]$ExistingPid = 0, [switch]$Wide)
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -10,7 +10,7 @@ public static class Sh2 { [StructLayout(LayoutKind.Sequential)] public struct RE
 [void][Sh2]::SetProcessDPIAware()
 Import-Module WGTerminal -Force
 if ($ExistingPid) { $id = $ExistingPid } else {
-    $v = Start-WGTerminal $Theme -Font $Font -Size $Size -Verbose 4>&1 | Out-String
+    $v = Start-WGTerminal $Theme -Font $Font -Wide:$Wide -Size $Size -Verbose 4>&1 | Out-String
     if ($v -notmatch 'PID (\d+)') { throw "no pid: $v" }
     $id = [int]$Matches[1]
     Start-Sleep -Seconds $Wait

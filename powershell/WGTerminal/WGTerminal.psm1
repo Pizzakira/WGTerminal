@@ -191,7 +191,10 @@ $script:Themes = [ordered]@{
     Amber  = @{ Fg = '#FFB000'; Bg = '#140C00'; Film = $false; About = "Phosphore ambre P3 (hors film)" }
     White  = @{ Fg = '#E6EEFF'; Bg = '#0C0D10'; Film = $false; About = "Phosphore blanc P4 (hors film)" }
 }
-$script:Fonts = @{ Solid = 'WGTerminal'; Scan = 'WGTerminal Scan'; CRT = 'WGTerminal CRT' }
+$script:Fonts = @{
+    Solid = 'WGTerminal'; Scan = 'WGTerminal Scan'; CRT = 'WGTerminal CRT'
+    WideSolid = 'WGT Wide'; WideScan = 'WGT Wide Scan'; WideCRT = 'WGT Wide CRT'
+}
 $script:Saved = $null
 
 # Brightness of the 16 console colours on a one-colour tube. Above 1 the phosphor saturates
@@ -251,9 +254,16 @@ function Get-WGTheme {
     }
 }
 
-function Get-WGDefaultSize {
-    # 20 px gives one screen pixel per dot (two per dot row); 40 px doubles it on dense screens
-    if ([WGTerminal.Native]::ConsoleDpi() -ge 144) { 40 } else { 20 }
+function Get-WGDefaultSize([switch]$Wide) {
+    # 20 px gives one screen pixel per dot (two per dot row); 40 px doubles it on dense screens.
+    # The wide cell has dots of 2x3 pixels at 30 px, 4x6 at 60 px.
+    $dense = [WGTerminal.Native]::ConsoleDpi() -ge 144
+    if ($Wide) { if ($dense) { 60 } else { 30 } }
+    elseif ($dense) { 40 } else { 20 }
+}
+
+function Get-WGFace([string]$Font, [switch]$Wide) {
+    if ($Wide) { $script:Fonts["Wide$Font"] } else { $script:Fonts[$Font] }
 }
 
 function ConvertTo-WGLogicalSize([int]$Pixels) {
@@ -281,28 +291,34 @@ function Set-WGTheme {
     Blue, Joshua, Green, Norad (measured on the film), Amber, White.
     .PARAMETER Font
     Solid (full dots), Scan (one scanline per dot row, as on the film tube), CRT (rounded scanlines).
+    .PARAMETER Wide
+    Larger and wider characters, easier to read (the cell is 1:1.875 instead of the 1:2.5 of the film).
     .PARAMETER Size
     Cell height in real screen pixels. Multiples of 20 are pixel exact (20 = 8x20 cell, 40 = 16x40).
     Default: 20, or 40 on screens scaled 150 % and more.
+    With -Wide: multiples of 30 (30 = 16x30 cell, 60 = 32x60), default 30, or 60.
     .PARAMETER Palette
     Mono: the 16 colours become brightness levels of the phosphor. Tinted: they keep a hint of hue.
     .EXAMPLE
     Set-WGTheme Green -Font Scan -Size 40
+    .EXAMPLE
+    Set-WGTheme Blue -Wide
     #>
     [CmdletBinding()]
     param(
         [Parameter(Position = 0)][ValidateSet('Blue', 'Joshua', 'Green', 'Norad', 'Amber', 'White')][string]$Theme = 'Blue',
         [ValidateSet('Solid', 'Scan', 'CRT')][string]$Font = 'Scan',
+        [switch]$Wide,
         [ValidateScript({ $_ -eq 0 -or ($_ -ge 10 -and $_ -le 120) })][int]$Size = 0,
         [ValidateSet('Mono', 'Tinted')][string]$Palette = 'Mono',
         [switch]$NoClear,
         [switch]$Greeting
     )
     $colors = @(Get-WGPalette -Theme $Theme -Palette $Palette)
+    $face = Get-WGFace $Font -Wide:$Wide
     if (Test-WGConhost) {
         if (-not $script:Saved) { Save-WGState }
-        if (-not $Size) { $Size = Get-WGDefaultSize }
-        $face = $script:Fonts[$Font]
+        if (-not $Size) { $Size = Get-WGDefaultSize -Wide:$Wide }
         [WGTerminal.Native]::SetFont($face, [int16](ConvertTo-WGLogicalSize $Size), 0, 0x36, 400)
         $got = [WGTerminal.Native]::GetFont()
         if ($got.FaceName -ne $face) {
@@ -331,13 +347,13 @@ function Set-WGTheme {
         $seq += '{0}]12;rgb:{1:x2}/{2:x2}/{3:x2}{0}\' -f $e, $fg[0], $fg[1], $fg[2]
         $seq += "$e[2 q"
         [Console]::Write(-join $seq)
-        Write-Verbose "Terminal hote non conhost : choisissez la police '$($script:Fonts[$Font])' dans ses parametres."
+        Write-Verbose "Terminal hote non conhost : choisissez la police '$face' dans ses parametres."
     }
     Set-WGReadLineColors
     $Host.UI.RawUI.ForegroundColor = 'Gray'
     $Host.UI.RawUI.BackgroundColor = 'Black'
     $Host.UI.RawUI.WindowTitle = 'WOPR'
-    $script:Current = [pscustomobject]@{ Theme = $Theme; Font = $Font; Size = $Size; Palette = $Palette }
+    $script:Current = [pscustomobject]@{ Theme = $Theme; Font = $Font; Wide = [bool]$Wide; Size = $Size; Palette = $Palette }
     if (-not $NoClear) { Clear-Host }
     if ($Greeting) { Show-WGGreeting }
 }
@@ -405,7 +421,7 @@ function Reset-WGTheme {
 function Set-WGConsoleProfile {
     # Registers HKCU\Console\<Title>: a console window created with that title opens directly
     # with the font, colours and size of the theme, before any PowerShell code has run.
-    param([string]$Title, [string]$Theme, [string]$Font, [int]$Size, [string]$Palette, [int]$Columns = 80, [int]$Rows = 25)
+    param([string]$Title, [string]$Theme, [string]$Font, [int]$Size, [string]$Palette, [int]$Columns = 80, [int]$Rows = 25, [switch]$Wide)
     $key = "HKCU:\Console\$Title"
     if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
     $colors = @(Get-WGPalette -Theme $Theme -Palette $Palette)
@@ -413,7 +429,7 @@ function Set-WGConsoleProfile {
         $v = ConvertTo-ColorRef $colors[$i]
         Set-ItemProperty $key -Name ('ColorTable{0:D2}' -f $i) -Value ([BitConverter]::ToInt32([BitConverter]::GetBytes($v), 0)) -Type DWord
     }
-    Set-ItemProperty $key -Name FaceName -Value $script:Fonts[$Font] -Type String
+    Set-ItemProperty $key -Name FaceName -Value (Get-WGFace $Font -Wide:$Wide) -Type String
     Set-ItemProperty $key -Name FontFamily -Value 0x36 -Type DWord
     Set-ItemProperty $key -Name FontWeight -Value 400 -Type DWord
     Set-ItemProperty $key -Name FontSize -Value ($Size -shl 16) -Type DWord
@@ -433,21 +449,25 @@ function Start-WGTerminal {
     Executable to run. Default: the PowerShell that runs this command.
     .EXAMPLE
     Start-WGTerminal Green -Font CRT -Size 40
+    .EXAMPLE
+    Start-WGTerminal Blue -Wide
     #>
     [CmdletBinding()]
     param(
         [Parameter(Position = 0)][ValidateSet('Blue', 'Joshua', 'Green', 'Norad', 'Amber', 'White')][string]$Theme = 'Blue',
         [ValidateSet('Solid', 'Scan', 'CRT')][string]$Font = 'Scan',
+        [switch]$Wide,
         [ValidateScript({ $_ -eq 0 -or ($_ -ge 10 -and $_ -le 120) })][int]$Size = 0,
         [ValidateSet('Mono', 'Tinted')][string]$Palette = 'Mono',
         [string]$Shell = (Get-Process -Id $PID).Path,
         [switch]$NoGreeting
     )
-    if (-not $Size) { $Size = Get-WGDefaultSize }
+    if (-not $Size) { $Size = Get-WGDefaultSize -Wide:$Wide }
     $title = 'WOPR'
-    Set-WGConsoleProfile -Title $title -Theme $Theme -Font $Font -Size (ConvertTo-WGLogicalSize $Size) -Palette $Palette
+    Set-WGConsoleProfile -Title $title -Theme $Theme -Font $Font -Wide:$Wide -Size (ConvertTo-WGLogicalSize $Size) -Palette $Palette
     $manifest = Join-Path $PSScriptRoot 'WGTerminal.psd1'
     $inner = "Import-Module '$($manifest -replace "'", "''")'; Set-WGTheme $Theme -Font $Font -Size $Size -Palette $Palette"
+    if ($Wide) { $inner += ' -Wide' }
     if (-not $NoGreeting) { $inner += ' -Greeting' }
     $cmd = '"{0}" -NoLogo -NoExit -Command "{1}"' -f $Shell, $inner
     $id = [WGTerminal.Native]::StartInNewConsole($cmd, $title, (Get-Location -PSProvider FileSystem).Path)

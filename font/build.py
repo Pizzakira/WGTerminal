@@ -7,6 +7,9 @@ Three renderings are produced from the same matrices:
   WGTerminal Scan   every dot row is one scanline with a dark gap under it (film look, pixel exact)
   WGTerminal CRT    scanlines with rounded, slightly bleeding dashes (film look for large sizes)
 
+The same three renderings are also built on a wider and taller cell, for comfortable reading
+rather than fidelity to the film: WGT Wide, WGT Wide Scan, WGT Wide CRT (files WGTerminal-Wide*.ttf).
+
 usage: python font/build.py [outdir]
 """
 import glob, os, sys
@@ -20,11 +23,27 @@ sys.path.insert(0, HERE)
 from generated import generated_glyphs  # noqa: E402
 
 COLS, ROWS = 8, 10
-DOT_W, DOT_H = 50, 100          # font units; cell = 400 x 1000 = 1 : 2.5
-UPM = ROWS * DOT_H              # so that a pixel size of 20 (or 40) maps one dot row to 2 (4) px
-ADVANCE = COLS * DOT_W
-ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
-VERSION = '1.0'
+VERSION = '1.1'
+
+CELLS = {  # name: (family, dot width, dot height, scanline thickness, CRT dash thickness), font units
+    # the film cell, 400 x 1000 = 1 : 2.5; a pixel size of 20 (or 40) maps one dot row to 2 (4) px
+    '': ('WGTerminal', 50, 100, 50, 60),
+    # wider and taller, 640 x 1200 = 1 : 1.875; a pixel size of 30 (or 60) maps one dot to 2x3
+    # (4x6) px, each dot row being 2 (4) lit px over 1 (2) dark
+    'Wide': ('WGT Wide', 80, 120, 80, 84),
+}
+
+
+def set_cell(cell):
+    """Select the cell geometry used by the pen functions and by build()."""
+    global FAMILY, DOT_W, DOT_H, SCAN, CRT, UPM, ADVANCE, ASCENT, DESCENT
+    FAMILY, DOT_W, DOT_H, SCAN, CRT = CELLS[cell]
+    UPM = ROWS * DOT_H              # the em is the cell height
+    ADVANCE = COLS * DOT_W
+    ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
+
+
+set_cell('')
 
 
 def load_sources():
@@ -87,7 +106,8 @@ def draw_solid(rows, pen):
                 rect(c, r0, c + 1, r1)
 
 
-def draw_scan(rows, pen, thickness=DOT_H // 2):
+def draw_scan(rows, pen):
+    thickness = SCAN
     for r, row in enumerate(rows):
         top = row_top(r)
         for c0, c1 in runs(row):
@@ -99,8 +119,9 @@ def draw_scan(rows, pen, thickness=DOT_H // 2):
             pen.closePath()
 
 
-def draw_crt(rows, pen, thickness=60, bleed=6):
+def draw_crt(rows, pen):
     """Rounded dashes: each run of dots is a stadium, as the beam draws it on the phosphor."""
+    thickness, bleed = CRT, round(DOT_W * 0.12)
     rad = thickness // 2
     for r, row in enumerate(rows):
         top = row_top(r)
@@ -136,11 +157,12 @@ def glyph_name(cp):
     return 'space' if cp == 0x20 else f'uni{cp:04X}'
 
 
-def build(style, glyphs, outdir):
+def build(style, glyphs, outdir, cell=''):
+    set_cell(cell)
     draw, blurb, smooth = STYLES[style]
     # Family names must stay under 16 characters: the Windows 10 console host silently falls
     # back to another font when asked for a longer one (found by testing, build 17763).
-    family = 'WGTerminal' if style == 'Solid' else f'WGTerminal {style}'
+    family = FAMILY if style == 'Solid' else f'{FAMILY} {style}'
     assert len(family) < 16
     order = ['.notdef'] + [glyph_name(cp) for cp in sorted(glyphs)]
     cmap = {cp: glyph_name(cp) for cp in glyphs}
@@ -165,15 +187,16 @@ def build(style, glyphs, outdir):
     fb.setupNameTable({
         'familyName': family,
         'styleName': 'Regular',
-        'uniqueFontIdentifier': f'WGTerminal{style}:{VERSION}',
+        'uniqueFontIdentifier': f'WGTerminal{cell}{style}:{VERSION}',
         'fullName': family,
-        'psName': f'WGTerminal-{style}',
+        'psName': f'WGTerminal-{cell}{style}',
         'version': f'Version {VERSION}',
         'copyright': 'WGTerminal: glyphs re-measured on the film frames, corrected and extended. '
                      'Based on WarGames Terminal by Michael Walden (2007), CC BY-NC-SA 4.0.',
         'licenseDescription': 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International',
         'licenseInfoURL': 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-        'description': f'Terminal font of the film WarGames (1983), {blurb}. 8x10 dot cell, 1:2.5.',
+        'description': f'Terminal font of the film WarGames (1983), {blurb}. 8x10 dot cell, '
+                       f'1:{UPM / ADVANCE:g}.',
     })
     fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=-DESCENT, sTypoLineGap=0,
                 usWinAscent=ASCENT, usWinDescent=DESCENT,
@@ -205,7 +228,7 @@ def build(style, glyphs, outdir):
     fb.font['gasp'] = gasp
     fb.font['head'].flags |= 0x0008   # force ppem to integer
     os.makedirs(outdir, exist_ok=True)
-    path = os.path.join(outdir, f'WGTerminal-{style}.ttf')
+    path = os.path.join(outdir, f'WGTerminal-{cell}{style}.ttf')
     fb.save(path)
     return path
 
@@ -215,5 +238,6 @@ if __name__ == '__main__':
     glyphs = load_sources()
     for cp, rows in generated_glyphs(glyphs).items():
         glyphs.setdefault(cp, rows)
-    for style in STYLES:
-        print(os.path.normpath(build(style, glyphs, outdir)), len(glyphs), 'glyphs')
+    for cell in CELLS:
+        for style in STYLES:
+            print(os.path.normpath(build(style, glyphs, outdir, cell)), len(glyphs), 'glyphs')
