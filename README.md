@@ -3,7 +3,8 @@
 The terminal of the film *WarGames* (1983) for the Windows console.
 
 - **The font** is the character set of the video board that drove the screens of the film, a
-  Solid State Music VB3 (S-100 bus, 1981): its 95 ASCII characters are read from the dump of the
+  [Solid State Music VB3](https://www.s100computers.com/Hardware%20Folder/SSM/VB3/VB3.htm)
+  (S-100 bus, 1981): its 95 ASCII characters are read from the dump of the
   board's character EPROM, and checked dot by dot on the film frames. It comes in three versions:
   **Faithful**, the image of the ROM; **Movie**, the look of the film; **Comfort**, for everyday use.
 - **The skin** is a PowerShell module: phosphor colours measured on the film, block cursor, in a
