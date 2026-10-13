@@ -1,5 +1,5 @@
 ﻿{
-    "_comment":  "Pour Windows Terminal (Windows 10 2004+ / 11) : copier ces objets dans le tableau \"schemes\" de settings.json, puis dans un profil : \"colorScheme\": \"WOPR Blue\", \"font\": { \"face\": \"WGTerminal Scan\", \"size\": 15 }, \"cursorShape\": \"filledBox\". 15 pt = 20 px a 100 %.",
+    "_comment":  "For Windows Terminal (Windows 10 2004+ / 11): copy these objects into the \"schemes\" array of settings.json, then in a profile: \"colorScheme\": \"WOPR Blue\", \"font\": { \"face\": \"WGT Comfort\", \"size\": 22.5 }, \"cursorShape\": \"filledBox\". 22.5 pt = 30 px at 100 %.",
     "schemes":  [
                     {
                         "name":  "WOPR Blue",

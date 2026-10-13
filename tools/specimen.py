@@ -8,8 +8,8 @@ TEXT = ['GREETINGS PROFESSOR FALKEN.', '', 'Hello.', '', 'HOW ARE YOU FEELING TO
         '┌──────┬─────┐ ╔═════╗ àéèêëîïôùûüç ÀÉÈÊÇ œ€ «déjà vu» ░▒▓█',
         '│ WOPR │ ok  │ ║ 0 1 ║ !"#$%&\'()*+,-./:;<=>?@[\]^_`{|}~',
         '└──────┴─────┘ ╚═════╝ abcdefghijklmnopqrstuvwxyz 0123456789']
-themes = {'Solid': ((0x8A, 0xD2, 0xFF), (0x26, 0x23, 0x24)), 'Scan': ((0xA8, 0xF1, 0xFE), (0x12, 0x15, 0x2D)),
-          'CRT': ((0x6E, 0xEB, 0x9A), (2, 5, 3))}
+themes = {'Movie': ((0xA8, 0xF1, 0xFE), (0x12, 0x15, 0x2D)), 'Comfort': ((0x6E, 0xEB, 0x9A), (2, 5, 3)),
+          'Faithful': ((0x8A, 0xD2, 0xFF), (0x26, 0x23, 0x24))}
 w, h = int(px * 0.4), px
 tiles = []
 for style, (fg, bg) in themes.items():

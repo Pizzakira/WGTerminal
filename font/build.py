@@ -1,14 +1,15 @@
 """Build the WGTerminal TrueType fonts from the ASCII-art glyph sources in font/src/*.txt.
 
-Every glyph is an 8x10 dot matrix (the character cell of the terminal seen in WarGames).
-Three renderings are produced from the same matrices:
+Every glyph is an 8x10 dot matrix (the character cell of the terminal seen in WarGames); the 95
+ASCII ones are the content of the character EPROM of the Solid State Music VB3 video board.
+Three fonts are produced from the same matrices:
 
-  WGTerminal        every dot is a full 1x2.5 rectangle (clean, most readable; file WGTerminal-Solid.ttf)
-  WGTerminal Scan   every dot row is one scanline with a dark gap under it (film look, pixel exact)
-  WGTerminal CRT    scanlines with rounded, slightly bleeding dashes (film look for large sizes)
-
-The same three renderings are also built on a wider and taller cell, for comfortable reading
-rather than fidelity to the film: WGT Wide, WGT Wide Scan, WGT Wide CRT (files WGTerminal-Wide*.ttf).
+  WGTerminal        Faithful: every dot is a full 1x2.5 rectangle, exactly where the ROM puts it.
+                    The plain data, and the starting point for a rendering of your own.
+  WGT Movie         Movie: the same dots as they look in the film, where the spot of the beam is
+                    wider than a dot and the phosphor glows: fat rounded dashes, thin scanline gaps.
+  WGT Comfort       Comfort: the Movie rendering for everyday use, with a few glyphs redrawn for
+                    legibility (font/src-comfort/*.txt).
 
 usage: python font/build.py [outdir]
 """
@@ -23,33 +24,23 @@ sys.path.insert(0, HERE)
 from generated import generated_glyphs  # noqa: E402
 
 COLS, ROWS = 8, 10
-VERSION = '1.1'
+DOT_W, DOT_H = 50, 100          # font units; cell = 400 x 1000 = 1 : 2.5
+UPM = ROWS * DOT_H              # so that a pixel size of 20 (or 40) maps one dot row to 2 (4) px
+ADVANCE = COLS * DOT_W
+ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
+VERSION = '2.0'
 
-CELLS = {  # name: (family, dot width, dot height, scanline thickness, CRT dash thickness), font units
-    # the film cell, 400 x 1000 = 1 : 2.5; a pixel size of 20 (or 40) maps one dot row to 2 (4) px
-    '': ('WGTerminal', 50, 100, 50, 60),
-    # wider and taller, 640 x 1200 = 1 : 1.875; a pixel size of 30 (or 60) maps one dot to 2x3
-    # (4x6) px, each dot row being 2 (4) lit px over 1 (2) dark
-    'Wide': ('WGT Wide', 80, 120, 80, 84),
-}
-
-
-def set_cell(cell):
-    """Select the cell geometry used by the pen functions and by build()."""
-    global FAMILY, DOT_W, DOT_H, SCAN, CRT, UPM, ADVANCE, ASCENT, DESCENT
-    FAMILY, DOT_W, DOT_H, SCAN, CRT = CELLS[cell]
-    UPM = ROWS * DOT_H              # the em is the cell height
-    ADVANCE = COLS * DOT_W
-    ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
+# The Movie rendering, fitted by eye to the film frames and consistent with the blur measured on
+# them by tools/fit.py (about 0.6 dot across, 0.3 row down).
+MOVIE_BLEED = 0.38              # how far a dash spills over each side of its dots, in dot widths
+MOVIE_THICKNESS = 0.80          # lit part of a dot row; the dark gap is then one pixel in four at
+                                # size 40, one in three at 30, and disappears at 20
 
 
-set_cell('')
-
-
-def load_sources():
+def load_sources(folder='src'):
     """Return {codepoint: [10 strings of 8 chars]}."""
     glyphs = {}
-    for path in sorted(glob.glob(os.path.join(HERE, 'src', '*.txt'))):
+    for path in sorted(glob.glob(os.path.join(HERE, folder, '*.txt'))):
         cp, rows = None, []
         for n, line in enumerate(open(path, encoding='utf-8').read().split('\n') + ['']):
             line = line.rstrip()
@@ -86,7 +77,7 @@ def runs(row):
     return out
 
 
-def draw_solid(rows, pen):
+def draw_faithful(rows, pen):
     """Full dots. Each horizontal run and each vertical run of dots is one rectangle; the two
     sets overlap (non-zero winding fills the union), which leaves no seam between neighbouring
     dots at any size and keeps every contour a plain rectangle."""
@@ -106,22 +97,10 @@ def draw_solid(rows, pen):
                 rect(c, r0, c + 1, r1)
 
 
-def draw_scan(rows, pen):
-    thickness = SCAN
-    for r, row in enumerate(rows):
-        top = row_top(r)
-        for c0, c1 in runs(row):
-            x0, x1 = c0 * DOT_W, c1 * DOT_W
-            pen.moveTo((x0, top))
-            pen.lineTo((x1, top))
-            pen.lineTo((x1, top - thickness))
-            pen.lineTo((x0, top - thickness))
-            pen.closePath()
-
-
-def draw_crt(rows, pen):
-    """Rounded dashes: each run of dots is a stadium, as the beam draws it on the phosphor."""
-    thickness, bleed = CRT, round(DOT_W * 0.12)
+def draw_movie(rows, pen):
+    """Rounded dashes: each run of dots in a row is a stadium, as the beam draws it on the
+    phosphor, wider than its dots and nearly as high as its row."""
+    thickness, bleed = round(DOT_H * MOVIE_THICKNESS), round(DOT_W * MOVIE_BLEED)
     rad = thickness // 2
     for r, row in enumerate(rows):
         top = row_top(r)
@@ -146,24 +125,29 @@ def draw_crt(rows, pen):
             pen.closePath()
 
 
-STYLES = {  # name: (pen function, description, anti-aliased)
-    'Solid': (draw_solid, 'every dot is a full block', False),
-    'Scan': (draw_scan, 'one scanline per dot row', False),
-    'CRT': (draw_crt, 'rounded phosphor scanlines', True),
+# Family names must stay under 16 characters: the Windows 10 console host silently falls back to
+# another font when asked for a longer one (tested on build 17763: "WGTerminal Movie", 16
+# characters, gives Courier New).
+STYLES = {  # name: (family, pen function, description, anti-aliased, folder of redrawn glyphs)
+    'Faithful': ('WGTerminal', draw_faithful, 'every dot is a full block, as in the character ROM', False, None),
+    'Movie': ('WGT Movie', draw_movie, 'fat glowing scanlines, as on the tube of the film', True, None),
+    'Comfort': ('WGT Comfort', draw_movie, 'the Movie rendering with a few glyphs redrawn for legibility', True,
+                'src-comfort'),
 }
+assert all(len(family) < 16 for family, *_ in STYLES.values())
 
 
 def glyph_name(cp):
     return 'space' if cp == 0x20 else f'uni{cp:04X}'
 
 
-def build(style, glyphs, outdir, cell=''):
-    set_cell(cell)
-    draw, blurb, smooth = STYLES[style]
-    # Family names must stay under 16 characters: the Windows 10 console host silently falls
-    # back to another font when asked for a longer one (found by testing, build 17763).
-    family = FAMILY if style == 'Solid' else f'{FAMILY} {style}'
-    assert len(family) < 16
+def build(style, outdir):
+    family, draw, blurb, smooth, redrawn = STYLES[style]
+    glyphs = load_sources()
+    if redrawn:
+        glyphs.update(load_sources(redrawn))
+    for cp, rows in generated_glyphs(glyphs).items():   # accents follow the redrawn letters
+        glyphs.setdefault(cp, rows)
     order = ['.notdef'] + [glyph_name(cp) for cp in sorted(glyphs)]
     cmap = {cp: glyph_name(cp) for cp in glyphs}
     cmap.setdefault(0xA0, 'space')
@@ -187,16 +171,16 @@ def build(style, glyphs, outdir, cell=''):
     fb.setupNameTable({
         'familyName': family,
         'styleName': 'Regular',
-        'uniqueFontIdentifier': f'WGTerminal{cell}{style}:{VERSION}',
+        'uniqueFontIdentifier': f'WGTerminal{style}:{VERSION}',
         'fullName': family,
-        'psName': f'WGTerminal-{cell}{style}',
+        'psName': f'WGTerminal-{style}',
         'version': f'Version {VERSION}',
-        'copyright': 'WGTerminal: glyphs re-measured on the film frames, corrected and extended. '
-                     'Based on WarGames Terminal by Michael Walden (2007), CC BY-NC-SA 4.0.',
+        'copyright': 'WGTerminal: the 6x7 character set of the Solid State Music VB3 video board (1981), read from '
+                     'its EPROM dump and checked on the film frames, extended. The project started '
+                     'from WarGames Terminal by Michael Walden (2007), CC BY-NC-SA 4.0.',
         'licenseDescription': 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International',
         'licenseInfoURL': 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-        'description': f'Terminal font of the film WarGames (1983), {blurb}. 8x10 dot cell, '
-                       f'1:{UPM / ADVANCE:g}.',
+        'description': f'Terminal font of the film WarGames (1983), {blurb}. 8x10 dot cell, 1:2.5.',
     })
     fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=-DESCENT, sTypoLineGap=0,
                 usWinAscent=ASCENT, usWinDescent=DESCENT,
@@ -216,9 +200,8 @@ def build(style, glyphs, outdir, cell=''):
     if smooth:
         gasp.gaspRange = {0xFFFF: 0x000A}  # rounded dashes: anti-aliased at every size
     else:
-        # The outlines are the pixels: ask for plain black-and-white rendering, which keeps the
-        # dots free of ClearType colour fringes, and turn drop-out control on so that no
-        # scanline disappears at sizes that are not a multiple of the 8x20 grid.
+        # The outlines are the pixels: ask for plain black-and-white rendering, and turn drop-out
+        # control on so that no dot row disappears at sizes that are not a multiple of the 8x20 grid.
         gasp.gaspRange = {0xFFFF: 0x0001}
         prep = newTable('prep')
         prep.program = Program()
@@ -228,16 +211,13 @@ def build(style, glyphs, outdir, cell=''):
     fb.font['gasp'] = gasp
     fb.font['head'].flags |= 0x0008   # force ppem to integer
     os.makedirs(outdir, exist_ok=True)
-    path = os.path.join(outdir, f'WGTerminal-{cell}{style}.ttf')
+    path = os.path.join(outdir, f'WGTerminal-{style}.ttf')
     fb.save(path)
-    return path
+    return path, len(glyphs)
 
 
 if __name__ == '__main__':
     outdir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'dist', 'fonts')
-    glyphs = load_sources()
-    for cp, rows in generated_glyphs(glyphs).items():
-        glyphs.setdefault(cp, rows)
-    for cell in CELLS:
-        for style in STYLES:
-            print(os.path.normpath(build(style, glyphs, outdir, cell)), len(glyphs), 'glyphs')
+    for style in STYLES:
+        path, count = build(style, outdir)
+        print(os.path.normpath(path), count, 'glyphs')

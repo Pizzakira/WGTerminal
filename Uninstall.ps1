@@ -9,7 +9,7 @@ Import-Module (Join-Path $root 'powershell\WGTerminal\WGTerminal.psd1') -Force
 
 $fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
 $fontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
-foreach ($style in 'Solid', 'Scan', 'CRT', 'WideSolid', 'WideScan', 'WideCRT') {
+foreach ($style in 'Faithful', 'Movie', 'Comfort', 'Solid', 'Scan', 'CRT', 'Tube', 'WideSolid', 'WideScan', 'WideCRT', 'WideTube') {
     $target = Join-Path $fontDir "WGTerminal-$style.ttf"
     # every AddFontResource counts: release until the file is really unloaded
     for ($n = 0; $n -lt 32 -and [WGTerminal.Native]::RemoveFontResource($target); $n++) { }

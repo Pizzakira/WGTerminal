@@ -1,6 +1,6 @@
 ﻿# Console self-test: applies a theme in this (new) console window, prints a sample,
 # records what the console host really did and saves a screenshot of the window.
-param([string]$Theme = 'Blue', [string]$Font = 'Scan', [int]$Size = 20, [string]$Out = "$env:TEMP\wgt", [switch]$AlreadyThemed)
+param([string]$Theme = 'Blue', [string]$Font = 'Faithful', [int]$Size = 20, [string]$Out = "$env:TEMP\wgt", [switch]$AlreadyThemed)
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
