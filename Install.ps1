@@ -1,16 +1,19 @@
 <#
 .SYNOPSIS
 Installs WGTerminal for the current user (no administrator rights needed):
-the three fonts, the PowerShell module and three Start-menu shortcuts per theme (Comfort, Movie, Faithful).
+the three fonts, the PowerShell module and one Start-menu shortcut per theme.
 Fonts and shortcuts left by earlier versions are removed.
 .PARAMETER Desktop
 Also puts the shortcuts on the desktop. Without it, shortcuts already on the desktop are still updated.
+.PARAMETER Font
+Font the shortcuts open: Comfort (default), Movie or Faithful.
 .PARAMETER Size
-Cell height in pixels used by the Comfort and Movie shortcuts. Default: chosen from the screen DPI (30 or 60).
+Cell height in pixels used by the shortcuts. Default: chosen from the font and the screen DPI.
 #>
 [CmdletBinding()]
 param(
     [switch]$Desktop,
+    [ValidateSet('Faithful', 'Movie', 'Comfort')][string]$Font = 'Comfort',
     [int]$Size = 0
 )
 $ErrorActionPreference = 'Stop'
@@ -66,24 +69,21 @@ New-Item -ItemType Directory -Force $menu | Out-Null
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($folder in $menu, $desk) {
     foreach ($theme in $labels.Keys) {
-        foreach ($old in ' - large', ' - tube') {
-            # shortcuts of versions 1.x
+        foreach ($old in ' - large', ' - tube', ' - movie', ' - fidele') {
+            # one shortcut per font, as earlier versions made
             Remove-Item (Join-Path $folder "$($labels[$theme])$old.lnk") -Force -ErrorAction SilentlyContinue
         }
-        foreach ($variant in ('', 'Comfort', $Size), (' - movie', 'Movie', $Size), (' - fidele', 'Faithful', 0)) {
-            $suffix, $font, $px = $variant
-            $path = Join-Path $folder "$($labels[$theme])$suffix.lnk"
-            # on the desktop: every shortcut with -Desktop, otherwise only those already there
-            if ($folder -eq $desk -and -not $Desktop -and -not (Test-Path $path)) { continue }
-            $lnk = $wsh.CreateShortcut($path)
-            $lnk.TargetPath = $shell.Source
-            $sizeArg = if ($px) { " -Size $px" } else { '' }
-            $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $theme -Font $font$sizeArg`""
-            $lnk.WorkingDirectory = '%USERPROFILE%'
-            $lnk.WindowStyle = 7
-            $lnk.Description = "Terminal WarGames - $theme$suffix"
-            $lnk.Save()
-        }
+        $path = Join-Path $folder "$($labels[$theme]).lnk"
+        # on the desktop: every shortcut with -Desktop, otherwise only those already there
+        if ($folder -eq $desk -and -not $Desktop -and -not (Test-Path $path)) { continue }
+        $lnk = $wsh.CreateShortcut($path)
+        $lnk.TargetPath = $shell.Source
+        $sizeArg = if ($Size) { " -Size $Size" } else { '' }
+        $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $theme -Font $Font$sizeArg`""
+        $lnk.WorkingDirectory = '%USERPROFILE%'
+        $lnk.WindowStyle = 7
+        $lnk.Description = "Terminal WarGames - $theme"
+        $lnk.Save()
     }
 }
 Write-Host "Raccourcis -> $menu"

@@ -23,6 +23,7 @@ A frame of the film, then the same screen replayed in a real console window with
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Install.ps1            # add -Desktop for shortcuts on the desktop
+powershell -ExecutionPolicy Bypass -File .\Install.ps1 -Font Movie   # shortcuts that open Movie (or Faithful) instead of Comfort
 ```
 
 No administrator rights needed: fonts go to `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, the module to
@@ -67,10 +68,10 @@ Options shared by `Set-WGTheme` and `Start-WGTerminal`:
 - `-Palette Mono` (default): the 16 console colours become brightness levels of the phosphor;
   `Tinted` leaves them a hint of hue (reddish errors, and so on).
 
-Quick start: *Start menu > WGTerminal* holds eighteen shortcuts, three for each of the six themes:
-the plain name opens Comfort ("WOPR - Bleu (film)" is the Blue theme), "- movie" opens Movie and
-"- fidele" opens Faithful. The folder is also reached with Windows + R, `shell:programs\WGTerminal`;
-the Start menu may only show it after signing out and in again.
+Quick start: *Start menu > WGTerminal* holds one shortcut per theme ("WOPR - Bleu (film)" is the
+Blue theme), which opens the Comfort font unless `Install.ps1` was given another `-Font`. The
+folder is also reached with Windows + R, `shell:programs\WGTerminal`; the Start menu may only
+show it after signing out and in again.
 
 To get the skin in every PowerShell session, add `Set-WGTheme Blue` to `$PROFILE`.
 For Windows Terminal, the colour schemes are in `powershell/windows-terminal-schemes.json`; this
