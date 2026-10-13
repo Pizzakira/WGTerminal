@@ -73,6 +73,30 @@ Blue theme), which opens the Comfort font unless `Install.ps1` was given another
 folder is also reached with Windows + R, `shell:programs\WGTerminal`; the Start menu may only
 show it after signing out and in again.
 
+### Changing the look of an open window
+
+`Set-WGTheme` works at any time in a window, whether it was opened by a shortcut, by
+`Start-WGTerminal` or is your ordinary PowerShell console:
+
+```powershell
+Set-WGTheme Green                        # another colour, Comfort font
+Set-WGTheme Blue -Font Movie             # another font
+Set-WGTheme Amber -Font Faithful -Size 40 -NoClear    # everything at once, without clearing the screen
+Reset-WGTheme                            # back to what the window was
+```
+
+Always name the theme: `Set-WGTheme -Font Movie` alone goes back to `Blue`. The change lasts as
+long as the window; the shortcuts keep opening what `Install.ps1` gave them.
+
+A program that takes over the window keeps the look the window had when it started, and the
+commands it runs itself may go to a hidden console of its own, where `Set-WGTheme` changes nothing
+you can see (this is the case of Claude Code). Set the theme first, then start the program:
+
+```powershell
+Set-WGTheme Blue
+claude
+```
+
 To get the skin in every PowerShell session, add `Set-WGTheme Blue` to `$PROFILE`.
 For Windows Terminal, the colour schemes are in `powershell/windows-terminal-schemes.json`; this
 is untested, the system the project was made on does not have Windows Terminal.
