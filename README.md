@@ -177,6 +177,9 @@ and put it in `references/SSM VB3/`. The same dump is on page 97 of the
 - `tools/rom_ocr.py` reads the page: 128 lines of 16 bytes, one character per line, one byte per
   scanline, bit 6 on the left. Built-in check: the 384 digits of the address column, known in
   advance, are all read correctly. Output in `ssm_vb3_6x7.hex` and `ssm_vb3_6x7.bin`.
+- Herb Johnson made a transcription of his own (OCR corrected by eye against the scan, then
+  compared with a second OCR run by a colleague). Its 2048 bytes are identical to those read by
+  `rom_ocr.py`: the content of the ROM rests on independent readings that agree.
 - `tools/rom_compare.py` compares it with the matrices of the font. **80 glyphs of 95 were
   identical to the dot to Walden's transcription**, among them every glyph checked on the film
   except `(`: such a coincidence is ruled out, the board is identified.
@@ -190,8 +193,9 @@ and put it in `references/SSM VB3/`. The same dump is on page 97 of the
   the right towards the ROM. The frames do not settle it; the ROM is followed.
 - Codes 00 to 1F of the ROM are two-letter pictograms (NU, SH, SX...); these are the ones the
   production replaced by line segments. They are not in the font.
-- Byte 7F5 is printed `0A` where the checkerboard of character 7F would suggest `2A`: a typo on
-  the page or the real content, to be checked on a chip.
+- Byte 7F5 is printed `0A` where the checkerboard of character 7F would suggest `2A`; all the
+  readings agree on it, so it is what the page says: a typo in the printout or the real content,
+  to be checked on a chip.
 
 ### What was added
 
@@ -269,8 +273,10 @@ Terminal Fonts* by Michael Walden (2007–2025, https://mw.rat.bz/wgterm), from 
 started and whose files are kept in `references/` for comparison. The ASCII glyphs themselves are
 the 1981 character set of the Solid State Music VB3 board.
 
-The dump of the SSM VB3 EPROM was found and scanned by Herb Johnson, who preserves and distributes
-the Solid State Music documentation: https://www.retrotechnology.com/herbs_stuff/s_ssm.html
+The dump of the SSM VB3 EPROM was found, scanned and transcribed by Herb Johnson, who preserves
+and distributes the Solid State Music documentation:
+https://www.retrotechnology.com/herbs_stuff/s_ssm.html. Without his help the board could not have
+been identified; many thanks to him.
 
 The frames of *WarGames* in `references/` and in the pictures above are shown for comparison only
 and belong to the owners of the film.
