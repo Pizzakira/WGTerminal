@@ -28,6 +28,8 @@ foreach ($edition in 'WindowsPowerShell', 'PowerShell') {
 }
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WGTerminal'
 if (Test-Path $menu) { Remove-Item $menu -Recurse -Force }
-Get-ChildItem ([Environment]::GetFolderPath('DesktopDirectory')) -Filter 'WOPR - *.lnk' -ErrorAction SilentlyContinue | Remove-Item -Force
+$desk = [Environment]::GetFolderPath('DesktopDirectory')
+Get-ChildItem $desk -Filter 'WOPR - *.lnk' -ErrorAction SilentlyContinue | Remove-Item -Force
+Remove-Item (Join-Path $desk 'WOPR.lnk') -Force -ErrorAction SilentlyContinue
 if (Test-Path 'HKCU:\Console\WOPR') { Remove-Item 'HKCU:\Console\WOPR' -Recurse -Force }
 Write-Host 'WGTerminal desinstalle.'

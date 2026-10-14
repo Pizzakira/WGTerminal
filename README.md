@@ -23,13 +23,15 @@ A frame of the film, then the same screen replayed in a real console window with
 ## Installation
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Install.ps1            # add -Desktop for shortcuts on the desktop
+powershell -ExecutionPolicy Bypass -File .\Install.ps1            # add -Desktop for every theme on the desktop
 powershell -ExecutionPolicy Bypass -File .\Install.ps1 -Font Movie   # shortcuts that open Movie (or Faithful) instead of Comfort
 ```
 
+Then double-click **WOPR** on the desktop: the Blue theme with the Comfort font.
+
 No administrator rights needed: fonts go to `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, the module to
 `Documents\PowerShell\Modules` and `Documents\WindowsPowerShell\Modules`, shortcuts to
-*Start menu > WGTerminal*. `Uninstall.ps1` removes everything. The fonts are already built, Python
+*Start menu > WGTerminal* and the desktop. `Uninstall.ps1` removes everything. The fonts are already built, Python
 is only needed to rebuild them.
 
 Tested on Windows 10 (build 17763) with its classic console window, in Windows PowerShell 5.1 and
@@ -72,8 +74,9 @@ Options shared by `Set-WGTheme` and `Start-WGTerminal`:
 - `-Palette Mono` (default): the 16 console colours become brightness levels of the phosphor;
   `Tinted` leaves them a hint of hue (reddish errors, and so on).
 
-Quick start: *Start menu > WGTerminal* holds one shortcut per theme ("WOPR - Bleu (film)" is the
-Blue theme), which opens the Comfort font unless `Install.ps1` was given another `-Font`. The
+Quick start: the **WOPR** shortcut on the desktop opens the Blue theme; *Start menu > WGTerminal*
+holds one shortcut per theme ("WOPR - Bleu (film)" is the Blue theme). All open the Comfort font
+unless `Install.ps1` was given another `-Font`. The
 folder is also reached with Windows + R, `shell:programs\WGTerminal`; the Start menu may only
 show it after signing out and in again.
 

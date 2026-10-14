@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
 Installs WGTerminal for the current user (no administrator rights needed):
-the three fonts, the PowerShell module and one Start-menu shortcut per theme.
+the three fonts, the PowerShell module, one Start-menu shortcut per theme and a "WOPR" shortcut
+on the desktop that opens the Blue theme.
 Fonts and shortcuts left by earlier versions are removed.
 .PARAMETER Desktop
-Also puts the shortcuts on the desktop. Without it, shortcuts already on the desktop are still updated.
+Also puts the shortcut of every theme on the desktop. Without it, those already on the desktop are still updated.
 .PARAMETER Font
 Font the shortcuts open: Comfort (default), Movie or Faithful.
 .PARAMETER Size
@@ -67,6 +68,16 @@ $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WGTerminal'
 $desk = [Environment]::GetFolderPath('DesktopDirectory')
 New-Item -ItemType Directory -Force $menu | Out-Null
 $wsh = New-Object -ComObject WScript.Shell
+$sizeArg = if ($Size) { " -Size $Size" } else { '' }
+function New-WGShortcut([string]$Path, [string]$Theme) {
+    $lnk = $wsh.CreateShortcut($Path)
+    $lnk.TargetPath = $shell.Source
+    $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $Theme -Font $Font$sizeArg`""
+    $lnk.WorkingDirectory = '%USERPROFILE%'
+    $lnk.WindowStyle = 7
+    $lnk.Description = "Terminal WarGames - $Theme"
+    $lnk.Save()
+}
 foreach ($folder in $menu, $desk) {
     foreach ($theme in $labels.Keys) {
         foreach ($old in ' - large', ' - tube', ' - movie', ' - fidele') {
@@ -76,16 +87,12 @@ foreach ($folder in $menu, $desk) {
         $path = Join-Path $folder "$($labels[$theme]).lnk"
         # on the desktop: every shortcut with -Desktop, otherwise only those already there
         if ($folder -eq $desk -and -not $Desktop -and -not (Test-Path $path)) { continue }
-        $lnk = $wsh.CreateShortcut($path)
-        $lnk.TargetPath = $shell.Source
-        $sizeArg = if ($Size) { " -Size $Size" } else { '' }
-        $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $theme -Font $Font$sizeArg`""
-        $lnk.WorkingDirectory = '%USERPROFILE%'
-        $lnk.WindowStyle = 7
-        $lnk.Description = "Terminal WarGames - $theme"
-        $lnk.Save()
+        New-WGShortcut $path $theme
     }
 }
+# the shortcut offered by default: Blue theme, font chosen by -Font (Comfort unless told otherwise)
+New-WGShortcut (Join-Path $desk 'WOPR.lnk') 'Blue'
 Write-Host "Raccourcis -> $menu"
+Write-Host "Raccourci  -> $(Join-Path $desk 'WOPR.lnk') (Bleu, $Font)"
 Write-Host ''
-Write-Host 'Termine. Menu Demarrer > WGTerminal, ou dans une console : Start-WGTerminal Blue / Set-WGTheme Green (-Font Movie : comme dans le film ; -Font Faithful : les points exacts de la ROM)'
+Write-Host 'Termine. Raccourci WOPR sur le bureau, Menu Demarrer > WGTerminal, ou dans une console : Start-WGTerminal Blue / Set-WGTheme Green (-Font Movie : comme dans le film ; -Font Faithful : les points exacts de la ROM)'
