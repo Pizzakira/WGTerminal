@@ -461,6 +461,10 @@ function Start-WGTerminal {
     $inner = "Import-Module '$($manifest -replace "'", "''")'; Set-WGTheme $Theme -Font $Font -Size $Size -Palette $Palette"
     if (-not $NoGreeting) { $inner += ' -Greeting' }
     $cmd = '"{0}" -NoLogo -NoExit -Command "{1}"' -f $Shell, $inner
+    # Windows 11 hands a new console to Windows Terminal, which ignores the font and colours:
+    # conhost.exe named on the command line keeps the classic console window
+    $conhost = Join-Path ([Environment]::SystemDirectory) 'conhost.exe'
+    if (Test-Path $conhost) { $cmd = '"{0}" {1}' -f $conhost, $cmd }
     $id = [WGTerminal.Native]::StartInNewConsole($cmd, $title, (Get-Location -PSProvider FileSystem).Path)
     Write-Verbose "Console WOPR lancee (PID $id)."
 }

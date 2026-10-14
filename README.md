@@ -33,7 +33,10 @@ No administrator rights needed: fonts go to `%LOCALAPPDATA%\Microsoft\Windows\Fo
 is only needed to rebuild them.
 
 Tested on Windows 10 (build 17763) with its classic console window, in Windows PowerShell 5.1 and
-PowerShell 7.
+PowerShell 7, and on Windows 11 (build 26200) with Windows Terminal installed as the default
+terminal: `Start-WGTerminal` and the shortcuts open the window with `conhost.exe`, so it stays a
+classic console window instead of becoming a Windows Terminal tab, where the font and colours
+would be ignored.
 
 ## Usage
 
@@ -99,8 +102,10 @@ claude
 ```
 
 To get the skin in every PowerShell session, add `Set-WGTheme Blue` to `$PROFILE`.
-For Windows Terminal, the colour schemes are in `powershell/windows-terminal-schemes.json`; this
-is untested, the system the project was made on does not have Windows Terminal.
+In a Windows Terminal tab the skin does not show (font and colours stay those of the tab): open
+it with `Start-WGTerminal` or a shortcut, or start a classic console with `conhost.exe powershell`
+first. For Windows Terminal itself, the colour schemes are in
+`powershell/windows-terminal-schemes.json`; this is untested.
 
 ## The font
 
