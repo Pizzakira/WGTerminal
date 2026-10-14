@@ -116,7 +116,7 @@ The 95 ASCII glyphs are the content of the "6×7" character EPROM of the Solid S
 board (see "The original ROM"). The project started from Michael Walden's transcription of the
 film frames, which turned out to match the ROM for 80 glyphs; it no longer depends on it.
 
-Three files in `dist/fonts`, 437 glyphs each, built by `font/build.py` from 8×10 matrices written
+Three files in `dist/fonts`, 491 glyphs each, built by `font/build.py` from 8×10 matrices written
 as text (`font/src/*.txt`):
 
 | Version | File | Family name | What it is |
@@ -268,6 +268,10 @@ Windows Terminal as the default terminal).
 - 2.0: three fonts, Faithful, Movie and Comfort, replace the Solid, Scan and CRT renderings of
   versions 1.x. `Install.ps1` removes the old fonts and shortcuts. Since 14 October 2026 the
   window is opened with `conhost.exe` (Windows 11) and a **WOPR** shortcut is put on the desktop.
+- 2.1 (14 October 2026): no more empty boxes. Superscript letters and digits (`1ʳᵉ`, `3ᵉ`, `nᵒ`),
+  the signs printed by command-line tools such as Claude Code (`⎿ ✻ ❯ ⏵ ☐ ✔ ⚠`…), and every space,
+  hyphen and zero-width character of Unicode mapped to an existing glyph. Every character of a
+  French AZERTY keyboard, dead keys included, was already there.
 
 Open points, minor:
 

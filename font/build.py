@@ -28,7 +28,7 @@ DOT_W, DOT_H = 50, 100          # font units; cell = 400 x 1000 = 1 : 2.5
 UPM = ROWS * DOT_H              # so that a pixel size of 20 (or 40) maps one dot row to 2 (4) px
 ADVANCE = COLS * DOT_W
 ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
-VERSION = '2.0'
+VERSION = '2.1'
 
 # The Movie rendering, fitted by eye to the film frames and consistent with the blur measured on
 # them by tools/fit.py (about 0.6 dot across, 0.3 row down).
@@ -137,6 +137,15 @@ STYLES = {  # name: (family, pen function, description, anti-aliased, folder of 
 assert all(len(family) < 16 for family, *_ in STYLES.values())
 
 
+# Characters drawn with the glyph of another: spaces of every width (a console cell is a cell), the
+# zero-width characters (the console still gives them a cell: better blank than a box), hyphens and
+# the minus sign, the large circle.
+ALIASES = {**{cp: 0x20 for cp in (0x2002, 0x2003, 0x2007, 0x2009, 0x200A, 0x202F,
+                                  0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF)},
+           **{cp: 0x2D for cp in (0x2010, 0x2011, 0x2012, 0x2212)},
+           0x25EF: 0x25CB}
+
+
 def glyph_name(cp):
     return 'space' if cp == 0x20 else f'uni{cp:04X}'
 
@@ -151,6 +160,8 @@ def build(style, outdir):
     order = ['.notdef'] + [glyph_name(cp) for cp in sorted(glyphs)]
     cmap = {cp: glyph_name(cp) for cp in glyphs}
     cmap.setdefault(0xA0, 'space')
+    for cp, target in ALIASES.items():
+        cmap.setdefault(cp, glyph_name(target))
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(cmap)
