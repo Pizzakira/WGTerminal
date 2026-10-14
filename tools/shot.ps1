@@ -16,9 +16,19 @@ if ($ExistingPid) { $id = $ExistingPid } else {
     Start-Sleep -Seconds $Wait
 }
 $p = Get-Process -Id $id
+# launched through conhost.exe: the window belongs to the shell it started
+$launcher = $null
+if ($p.MainWindowHandle -eq 0) {
+    $launcher = $p
+    $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" | Select-Object -First 1
+    if (-not $child) { throw "no window for pid $id" }
+    $id = [int]$child.ProcessId
+    $p = Get-Process -Id $id
+}
 [void][Sh2]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 600
 $r = New-Object Sh2+RECT; [void][Sh2]::GetWindowRect($p.MainWindowHandle, [ref]$r)
 $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
 [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size); $bmp.Save($Out)
 "pid=$id title='$($p.MainWindowTitle)' window=$($r.R - $r.L)x$($r.B - $r.T)"
 Stop-Process -Id $id
+if ($launcher) { Stop-Process -Id $launcher.Id -ErrorAction SilentlyContinue }

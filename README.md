@@ -258,14 +258,16 @@ adds the frame.
 
 ## Project status
 
-As of 13 October 2026: font and skin finished, installed and tested (Windows PowerShell 5.1 and
-PowerShell 7, Windows 10 console build 17763, display at 125 %).
+As of 14 October 2026: font and skin finished, installed and tested (Windows PowerShell 5.1 and
+PowerShell 7, Windows 10 console build 17763, display at 125 %; Windows 11 build 26200 with
+Windows Terminal as the default terminal).
 
 - 1.0: glyphs transcribed from the film frames (Walden's font, checked and retouched).
 - 1.1: the 95 ASCII characters are those of the SSM VB3 EPROM, received from Herb Johnson on
   13 October 2026.
 - 2.0: three fonts, Faithful, Movie and Comfort, replace the Solid, Scan and CRT renderings of
-  versions 1.x. `Install.ps1` removes the old fonts and shortcuts.
+  versions 1.x. `Install.ps1` removes the old fonts and shortcuts. Since 14 October 2026 the
+  window is opened with `conhost.exe` (Windows 11) and a **WOPR** shortcut is put on the desktop.
 
 Open points, minor:
 
