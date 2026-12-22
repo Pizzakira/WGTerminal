@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Installs WGTerminal for the current user (no administrator rights needed):
-the three fonts, the PowerShell module, one Start-menu shortcut per theme and a "WOPR" shortcut
+the three fonts, the PowerShell module, one Start-menu shortcut per theme (three for Blue, one per font) and a "WOPR" shortcut
 on the desktop that opens the Blue theme.
 Fonts and shortcuts left by earlier versions are removed.
 .PARAMETER Desktop
@@ -61,18 +61,18 @@ foreach ($ttf in Get-ChildItem (Join-Path $root 'dist\fonts\WGTerminal-*.ttf')) 
 $shell = Get-Command pwsh.exe -ErrorAction SilentlyContinue
 if (-not $shell) { $shell = Get-Command powershell.exe }
 $labels = [ordered]@{
-    Blue = 'WOPR - Bleu (film)'; Joshua = 'WOPR - Joshua (film)'; Green = 'WOPR - Vert (film)'
-    Norad = 'WOPR - NORAD (film)'; Amber = 'WOPR - Ambre'; White = 'WOPR - Blanc'
+    Blue = 'WOPR - Bleu'; Joshua = 'WOPR - Joshua'; Green = 'WOPR - Vert'
+    Norad = 'WOPR - NORAD'; Amber = 'WOPR - Ambre'; White = 'WOPR - Blanc'
 }
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WGTerminal'
 $desk = [Environment]::GetFolderPath('DesktopDirectory')
 New-Item -ItemType Directory -Force $menu | Out-Null
 $wsh = New-Object -ComObject WScript.Shell
 $sizeArg = if ($Size) { " -Size $Size" } else { '' }
-function New-WGShortcut([string]$Path, [string]$Theme) {
+function New-WGShortcut([string]$Path, [string]$Theme, [string]$Face = $Font) {
     $lnk = $wsh.CreateShortcut($Path)
     $lnk.TargetPath = $shell.Source
-    $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $Theme -Font $Font$sizeArg`""
+    $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $Theme -Font $Face$sizeArg`""
     $lnk.WorkingDirectory = '%USERPROFILE%'
     $lnk.WindowStyle = 7
     $lnk.Description = "Terminal WarGames - $Theme"
@@ -80,16 +80,22 @@ function New-WGShortcut([string]$Path, [string]$Theme) {
 }
 foreach ($folder in $menu, $desk) {
     foreach ($theme in $labels.Keys) {
+        # names used up to version 2.1
+        $film = Join-Path $folder "$($labels[$theme]) (film).lnk"
+        $hadFilm = Test-Path $film
+        Remove-Item $film -Force -ErrorAction SilentlyContinue
         foreach ($old in ' - large', ' - tube', ' - movie', ' - fidele') {
             # one shortcut per font, as earlier versions made
             Remove-Item (Join-Path $folder "$($labels[$theme])$old.lnk") -Force -ErrorAction SilentlyContinue
         }
         $path = Join-Path $folder "$($labels[$theme]).lnk"
         # on the desktop: every shortcut with -Desktop, otherwise only those already there
-        if ($folder -eq $desk -and -not $Desktop -and -not (Test-Path $path)) { continue }
+        if ($folder -eq $desk -and -not $Desktop -and -not $hadFilm -and -not (Test-Path $path)) { continue }
         New-WGShortcut $path $theme
     }
 }
+# the Blue theme with the two other fonts, in the Start menu only
+foreach ($face in 'Movie', 'Faithful') { New-WGShortcut (Join-Path $menu "WOPR - Bleu ($face).lnk") 'Blue' $face }
 # the shortcut offered by default: Blue theme, font chosen by -Font (Comfort unless told otherwise)
 New-WGShortcut (Join-Path $desk 'WOPR.lnk') 'Blue'
 Write-Host "Raccourcis -> $menu"

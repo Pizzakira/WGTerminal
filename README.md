@@ -75,8 +75,9 @@ Options shared by `Set-WGTheme` and `Start-WGTerminal`:
   `Tinted` leaves them a hint of hue (reddish errors, and so on).
 
 Quick start: the **WOPR** shortcut on the desktop opens the Blue theme; *Start menu > WGTerminal*
-holds one shortcut per theme ("WOPR - Bleu (film)" is the Blue theme). All open the Comfort font
-unless `Install.ps1` was given another `-Font`. The
+holds one shortcut per theme ("WOPR - Bleu" is the Blue theme). All open the Comfort font
+unless `Install.ps1` was given another `-Font`; "WOPR - Bleu (Movie)" and "WOPR - Bleu (Faithful)"
+open the Blue theme with the two other fonts. The
 folder is also reached with Windows + R, `shell:programs\WGTerminal`; the Start menu may only
 show it after signing out and in again.
 
@@ -272,6 +273,9 @@ Windows Terminal as the default terminal).
   the signs printed by command-line tools such as Claude Code (`⎿ ✻ ❯ ⏵ ☐ ✔ ⚠`…), and every space,
   hyphen and zero-width character of Unicode mapped to an existing glyph. Every character of a
   French AZERTY keyboard, dead keys included, was already there.
+- 2.2 (22 December 2026): one-colour `✅ ❌ ⭐ ⚡ ⏳`, and `◐ ◑ ⏺ ★`. The box that the Windows
+  console draws before every other emoji is gone; the emoji itself comes from a Windows font, so
+  one that this Windows does not know is still a box.
 
 Open points, minor:
 

@@ -28,7 +28,7 @@ DOT_W, DOT_H = 50, 100          # font units; cell = 400 x 1000 = 1 : 2.5
 UPM = ROWS * DOT_H              # so that a pixel size of 20 (or 40) maps one dot row to 2 (4) px
 ADVANCE = COLS * DOT_W
 ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
-VERSION = '2.1'
+VERSION = '2.2'
 
 # The Movie rendering, fitted by eye to the film frames and consistent with the blur measured on
 # them by tools/fit.py (about 0.6 dot across, 0.3 row down).
@@ -139,11 +139,15 @@ assert all(len(family) < 16 for family, *_ in STYLES.values())
 
 # Characters drawn with the glyph of another: spaces of every width (a console cell is a cell), the
 # zero-width characters (the console still gives them a cell: better blank than a box), hyphens and
-# the minus sign, the large circle.
+# the minus sign, the large circle, the emoji that have a plain counterpart. For the other
+# emoji the Windows console draws a box for the first half (high surrogate), then the emoji itself,
+# taken from a Windows font: the first half is left blank. The second half must stay unmapped.
 ALIASES = {**{cp: 0x20 for cp in (0x2002, 0x2003, 0x2007, 0x2009, 0x200A, 0x202F,
                                   0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF)},
            **{cp: 0x2D for cp in (0x2010, 0x2011, 0x2012, 0x2212)},
-           0x25EF: 0x25CB}
+           0x25EF: 0x25CB, 0x23FA: 0x25CF, 0xFE0E: 0x20, 0xFE0F: 0x20,
+           0x2705: 0x2714, 0x274C: 0x2718, 0x2B50: 0x2605,
+           **{cp: 0x20 for cp in range(0xD800, 0xDC00)}}
 
 
 def glyph_name(cp):
