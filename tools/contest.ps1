@@ -24,12 +24,12 @@ try {
     Write-Host 'GREETINGS PROFESSOR FALKEN.'
     Write-Host ''
     Write-Host 'SHALL WE PLAY A GAME?   (311) 437-8739   0123456789'
-    Write-Host "Voila l'ete : deja vu, garcon, oeuvre -> àéèêëîïôùûüç ÀÉÈÊÇ œ€ «»"
+    Write-Host "Accents: àéèêëîïôùûüç ÀÉÈÊÇ œ€ «»"
     Write-Host '┌──────┬─────┐ ╔═════╗ ░▒▓█ abcdefghijklmnopqrstuvwxyz'
     Write-Host '│ WOPR │ ok  │ ║ 0 1 ║ !"#$%&()*+,-./:;<=>?@[\]^_`{|}~'
     Write-Host '└──────┴─────┘ ╚═════╝'
     foreach ($c in [enum]::GetValues([ConsoleColor])) { Write-Host ("{0,-12}" -f $c) -ForegroundColor $c -NoNewline; if ([int]$c % 8 -eq 7) { Write-Host '' } }
-    Write-Error 'exemple erreur' 2>&1 | Out-Host
+    Write-Error 'sample error' 2>&1 | Out-Host
     Get-ChildItem $env:WINDIR | Select-Object -First 4 | Format-Table Mode, LastWriteTime, Name | Out-Host
     Write-Host 'PS C:\WOPR> ' -NoNewline
     $h = [WgtShot]::GetConsoleWindow()

@@ -26,6 +26,8 @@ foreach ($edition in 'WindowsPowerShell', 'PowerShell') {
     $dest = Join-Path $docs "$edition\Modules\WGTerminal"
     New-Item -ItemType Directory -Force $dest | Out-Null
     Copy-Item (Join-Path $root 'powershell\WGTerminal\*') $dest -Force
+    # files of a downloaded ZIP carry a mark that makes PowerShell refuse them
+    Get-ChildItem $dest -File | Unblock-File
     Write-Host "Module  -> $dest"
 }
 Import-Module (Join-Path $root 'powershell\WGTerminal\WGTerminal.psd1') -Force
@@ -42,18 +44,18 @@ foreach ($old in 'Solid', 'Scan', 'CRT', 'Tube', 'WideSolid', 'WideScan', 'WideC
     for ($n = 0; $n -lt 32 -and [WGTerminal.Native]::RemoveFontResource($target); $n++) { }
     Remove-ItemProperty $fontKey -Name "WGTerminal-$old (TrueType)" -ErrorAction SilentlyContinue
     try { Remove-Item $target -Force -ErrorAction Stop }
-    catch { Write-Warning "$target est en cours d'utilisation : fermez les consoles WOPR puis relancez Install.ps1." }
+    catch { Write-Warning "$target is in use: close the WOPR windows, then run Install.ps1 again." }
 }
 foreach ($ttf in Get-ChildItem (Join-Path $root 'dist\fonts\WGTerminal-*.ttf')) {
     $target = Join-Path $fontDir $ttf.Name
     # every AddFontResource counts: release until the file is really unloaded
     for ($n = 0; $n -lt 32 -and [WGTerminal.Native]::RemoveFontResource($target); $n++) { }
     try { Copy-Item $ttf.FullName $target -Force }
-    catch { Write-Warning "$($ttf.Name) est en cours d'utilisation : fermez les consoles WOPR puis relancez Install.ps1." }
+    catch { Write-Warning "$($ttf.Name) is in use: close the WOPR windows, then run Install.ps1 again." }
     $style = $ttf.BaseName -replace '^WGTerminal-'
     Set-ItemProperty $fontKey -Name "WGTerminal-$style (TrueType)" -Value $target -Type String
-    if ([WGTerminal.Native]::AddFontResource($target) -eq 0) { Write-Warning "Chargement impossible : $target" }
-    Write-Host "Police  -> $target"
+    if ([WGTerminal.Native]::AddFontResource($target) -eq 0) { Write-Warning "Cannot load $target" }
+    Write-Host "Font    -> $target"
 }
 [WGTerminal.Native]::BroadcastFontChange()
 
@@ -61,44 +63,49 @@ foreach ($ttf in Get-ChildItem (Join-Path $root 'dist\fonts\WGTerminal-*.ttf')) 
 $shell = Get-Command pwsh.exe -ErrorAction SilentlyContinue
 if (-not $shell) { $shell = Get-Command powershell.exe }
 $labels = [ordered]@{
-    Blue = 'WOPR - Bleu'; Joshua = 'WOPR - Joshua'; Green = 'WOPR - Vert'
-    Norad = 'WOPR - NORAD'; Amber = 'WOPR - Ambre'; White = 'WOPR - Blanc'
+    Blue = 'WOPR - Blue'; Joshua = 'WOPR - Joshua'; Green = 'WOPR - Green'
+    Norad = 'WOPR - NORAD'; Amber = 'WOPR - Amber'; White = 'WOPR - White'
 }
+# names used by earlier versions, in French up to 2.2
+$oldLabels = @{ Blue = 'WOPR - Bleu'; Green = 'WOPR - Vert'; Amber = 'WOPR - Ambre'; White = 'WOPR - Blanc' }
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WGTerminal'
 $desk = [Environment]::GetFolderPath('DesktopDirectory')
 New-Item -ItemType Directory -Force $menu | Out-Null
 $wsh = New-Object -ComObject WScript.Shell
 $sizeArg = if ($Size) { " -Size $Size" } else { '' }
+# the execution policy of Windows is Restricted by default: without the option, the module would not load
 function New-WGShortcut([string]$Path, [string]$Theme, [string]$Face = $Font) {
     $lnk = $wsh.CreateShortcut($Path)
     $lnk.TargetPath = $shell.Source
-    $lnk.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $Theme -Font $Face$sizeArg`""
+    $lnk.Arguments = "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -Command `"Import-Module WGTerminal; Start-WGTerminal $Theme -Font $Face$sizeArg`""
     $lnk.WorkingDirectory = '%USERPROFILE%'
     $lnk.WindowStyle = 7
-    $lnk.Description = "Terminal WarGames - $Theme"
+    $lnk.Description = "WarGames terminal - $Theme"
     $lnk.Save()
 }
 foreach ($folder in $menu, $desk) {
     foreach ($theme in $labels.Keys) {
-        # names used up to version 2.1
-        $film = Join-Path $folder "$($labels[$theme]) (film).lnk"
-        $hadFilm = Test-Path $film
-        Remove-Item $film -Force -ErrorAction SilentlyContinue
-        foreach ($old in ' - large', ' - tube', ' - movie', ' - fidele') {
-            # one shortcut per font, as earlier versions made
-            Remove-Item (Join-Path $folder "$($labels[$theme])$old.lnk") -Force -ErrorAction SilentlyContinue
+        $hadOld = $false
+        foreach ($name in @($labels[$theme], $oldLabels[$theme]) | Where-Object { $_ }) {
+            foreach ($suffix in '', ' (film)', ' (Movie)', ' (Faithful)', ' - large', ' - tube', ' - movie', ' - fidele') {
+                $old = Join-Path $folder "$name$suffix.lnk"
+                if ($name -eq $labels[$theme] -and -not $suffix) { continue }      # the current name
+                if (-not (Test-Path $old)) { continue }
+                if ($suffix -in '', ' (film)') { $hadOld = $true }
+                Remove-Item $old -Force -ErrorAction SilentlyContinue
+            }
         }
         $path = Join-Path $folder "$($labels[$theme]).lnk"
         # on the desktop: every shortcut with -Desktop, otherwise only those already there
-        if ($folder -eq $desk -and -not $Desktop -and -not $hadFilm -and -not (Test-Path $path)) { continue }
+        if ($folder -eq $desk -and -not $Desktop -and -not $hadOld -and -not (Test-Path $path)) { continue }
         New-WGShortcut $path $theme
     }
 }
 # the Blue theme with the two other fonts, in the Start menu only
-foreach ($face in 'Movie', 'Faithful') { New-WGShortcut (Join-Path $menu "WOPR - Bleu ($face).lnk") 'Blue' $face }
+foreach ($face in 'Movie', 'Faithful') { New-WGShortcut (Join-Path $menu "WOPR - Blue ($face).lnk") 'Blue' $face }
 # the shortcut offered by default: Blue theme, font chosen by -Font (Comfort unless told otherwise)
 New-WGShortcut (Join-Path $desk 'WOPR.lnk') 'Blue'
-Write-Host "Raccourcis -> $menu"
-Write-Host "Raccourci  -> $(Join-Path $desk 'WOPR.lnk') (Bleu, $Font)"
+Write-Host "Shortcuts -> $menu"
+Write-Host "Shortcut  -> $(Join-Path $desk 'WOPR.lnk') (Blue, $Font)"
 Write-Host ''
-Write-Host 'Termine. Raccourci WOPR sur le bureau, Menu Demarrer > WGTerminal, ou dans une console : Start-WGTerminal Blue / Set-WGTheme Green (-Font Movie : comme dans le film ; -Font Faithful : les points exacts de la ROM)'
+Write-Host 'Done. Open WOPR on the desktop, or Start menu > WGTerminal, or in a console: Start-WGTerminal Blue / Set-WGTheme Green (-Font Movie: as in the film; -Font Faithful: the exact dots of the ROM)'

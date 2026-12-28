@@ -16,7 +16,7 @@ foreach ($style in 'Faithful', 'Movie', 'Comfort', 'Solid', 'Scan', 'CRT', 'Tube
     Remove-ItemProperty $fontKey -Name "WGTerminal-$style (TrueType)" -ErrorAction SilentlyContinue
     if (Test-Path $target) {
         try { Remove-Item $target -Force -ErrorAction Stop }
-        catch { Write-Warning "$target est en cours d'utilisation : fermez les consoles WOPR et supprimez-le a la main." }
+        catch { Write-Warning "$target is in use: close the WOPR windows and delete it by hand." }
     }
 }
 [WGTerminal.Native]::BroadcastFontChange()
@@ -29,7 +29,9 @@ foreach ($edition in 'WindowsPowerShell', 'PowerShell') {
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WGTerminal'
 if (Test-Path $menu) { Remove-Item $menu -Recurse -Force }
 $desk = [Environment]::GetFolderPath('DesktopDirectory')
-Get-ChildItem $desk -Filter 'WOPR - *.lnk' -ErrorAction SilentlyContinue | Remove-Item -Force
-Remove-Item (Join-Path $desk 'WOPR.lnk') -Force -ErrorAction SilentlyContinue
+$wsh = New-Object -ComObject WScript.Shell
+# only the shortcuts that open WGTerminal, whatever else is called WOPR on the desktop
+Get-ChildItem $desk -Filter 'WOPR*.lnk' -ErrorAction SilentlyContinue |
+    Where-Object { $wsh.CreateShortcut($_.FullName).Arguments -match 'Start-WGTerminal' } | Remove-Item -Force
 if (Test-Path 'HKCU:\Console\WOPR') { Remove-Item 'HKCU:\Console\WOPR' -Recurse -Force }
-Write-Host 'WGTerminal desinstalle.'
+Write-Host 'WGTerminal is uninstalled.'

@@ -184,14 +184,14 @@ namespace WGTerminal
 
 # Colours measured on the film frames (brightest phosphor pixels / median of the dark screen).
 $script:Themes = [ordered]@{
-    Blue   = @{ Fg = '#8AD2FF'; Bg = '#262324'; Film = $true;  About = "Ecran de David Lightman (IMSAI, 0:21) - bleu ciel" }
-    Joshua = @{ Fg = '#A8F1FE'; Bg = '#12152D'; Film = $true;  About = "Dialogue avec Joshua (0:39-0:41) - cyan sur bleu nuit" }
-    Green  = @{ Fg = '#6EEB9A'; Bg = '#020503'; Film = $true;  About = "Console de tir du silo (0:04) - vert phosphore" }
-    Norad  = @{ Fg = '#A0E8CE'; Bg = '#020204'; Film = $true;  About = "NORAD, CHANGES LOCKED OUT (1:44) - vert d'eau" }
-    Amber  = @{ Fg = '#FFB000'; Bg = '#140C00'; Film = $false; About = "Phosphore ambre P3 (hors film)" }
-    White  = @{ Fg = '#E6EEFF'; Bg = '#0C0D10'; Film = $false; About = "Phosphore blanc P4 (hors film)" }
+    Blue   = @{ Fg = '#8AD2FF'; Bg = '#262324'; Film = $true;  About = "David Lightman's screen (IMSAI, 0:21) - sky blue" }
+    Joshua = @{ Fg = '#A8F1FE'; Bg = '#12152D'; Film = $true;  About = "Dialogue with Joshua (0:39-0:41) - cyan on midnight blue" }
+    Green  = @{ Fg = '#6EEB9A'; Bg = '#020503'; Film = $true;  About = "Launch console in the silo (0:04) - phosphor green" }
+    Norad  = @{ Fg = '#A0E8CE'; Bg = '#020204'; Film = $true;  About = "NORAD, CHANGES LOCKED OUT (1:44) - sea green" }
+    Amber  = @{ Fg = '#FFB000'; Bg = '#140C00'; Film = $false; About = "Amber phosphor, P3 (not in the film)" }
+    White  = @{ Fg = '#E6EEFF'; Bg = '#0C0D10'; Film = $false; About = "White phosphor, P4 (not in the film)" }
 }
-$script:Fonts = @{ Faithful = 'WGTerminal'; Movie = 'WGT Movie'; Comfort = 'WGT Comfort' }
+$script:Fonts = @{ Faithful = 'WGT Faithful'; Movie = 'WGT Movie'; Comfort = 'WGT Comfort' }
 $script:Saved = $null
 
 # Brightness of the 16 console colours on a one-colour tube. Above 1 the phosphor saturates
@@ -216,7 +216,7 @@ function Get-WGPalette {
         [ValidateSet('Mono', 'Tinted')][string]$Palette = 'Mono'
     )
     $t = $script:Themes[$Theme]
-    if (-not $t) { throw "Theme inconnu : $Theme. Themes : $($script:Themes.Keys -join ', ')" }
+    if (-not $t) { throw "Unknown theme: $Theme. Themes: $($script:Themes.Keys -join ', ')" }
     $fg = ConvertTo-Rgb $t.Fg
     $bg = ConvertTo-Rgb $t.Bg
     for ($i = 0; $i -lt 16; $i++) {
@@ -247,7 +247,7 @@ function Get-WGTheme {
     param()
     foreach ($k in $script:Themes.Keys) {
         $t = $script:Themes[$k]
-        [pscustomobject]@{ Theme = $k; Texte = $t.Fg; Fond = $t.Bg; Film = $t.Film; Description = $t.About }
+        [pscustomobject]@{ Theme = $k; Text = $t.Fg; Background = $t.Bg; Film = $t.Film; Description = $t.About }
     }
 }
 
@@ -267,7 +267,7 @@ function ConvertTo-WGLogicalSize([int]$Pixels) {
     $logical = [math]::Max(1, [int][math]::Round($Pixels * 96 / $dpi))
     $real = $logical * $dpi / 96
     if ($real % 10 -ne 0) {
-        Write-Verbose "Echelle $([int]($dpi / 0.96)) % : la cellule fera $real px de haut, les lignes de balayage ne tomberont pas sur des pixels entiers."
+        Write-Verbose "Display scaling $([int]($dpi / 0.96)) %: the cell will be $real px high, the scanlines will not fall on whole pixels."
     }
     $logical
 }
@@ -315,7 +315,7 @@ function Set-WGTheme {
         [WGTerminal.Native]::SetFont($face, [int16](ConvertTo-WGLogicalSize $Size), 0, 0x36, 400)
         $got = [WGTerminal.Native]::GetFont()
         if ($got.FaceName -ne $face) {
-            Write-Warning "La police '$face' n'est pas installee (la console a pris '$($got.FaceName)'). Lancez Install.ps1."
+            Write-Warning "The font '$face' is not installed (the console took '$($got.FaceName)'). Run Install.ps1."
         }
         $s = [WGTerminal.Native]::GetScreen()
         for ($i = 0; $i -lt 16; $i++) { $s.ColorTable[$i] = ConvertTo-ColorRef $colors[$i] }
@@ -340,13 +340,12 @@ function Set-WGTheme {
         $seq += '{0}]12;rgb:{1:x2}/{2:x2}/{3:x2}{0}\' -f $e, $fg[0], $fg[1], $fg[2]
         $seq += "$e[2 q"
         [Console]::Write(-join $seq)
-        Write-Verbose "Terminal hote non conhost : choisissez la police '$face' dans ses parametres."
+        Write-Verbose "This terminal is not conhost: choose the font '$face' in its own settings."
     }
     Set-WGReadLineColors
     $Host.UI.RawUI.ForegroundColor = 'Gray'
     $Host.UI.RawUI.BackgroundColor = 'Black'
     $Host.UI.RawUI.WindowTitle = 'WOPR'
-    $script:Current = [pscustomobject]@{ Theme = $Theme; Font = $Font; Size = $Size; Palette = $Palette }
     if (-not $NoClear) { Clear-Host }
     if ($Greeting) { Show-WGGreeting }
 }
@@ -393,7 +392,7 @@ function Reset-WGTheme {
     #>
     [CmdletBinding()]
     param()
-    if (-not $script:Saved) { Write-Warning "Rien a restaurer dans cette session."; return }
+    if (-not $script:Saved) { Write-Warning "Nothing to restore in this session."; return }
     $s = $script:Saved
     [WGTerminal.Native]::SetFont($s.Font.FaceName, $s.Font.dwFontSize.Y, 0, $s.Font.FontFamily, $s.Font.FontWeight)
     $now = [WGTerminal.Native]::GetScreen()
@@ -407,7 +406,6 @@ function Reset-WGTheme {
     $Host.UI.RawUI.WindowTitle = $s.Title
     if ($s.ReadLine) { try { Set-PSReadLineOption -Colors $s.ReadLine } catch { Write-Verbose "PSReadLine : $_" } }
     $script:Saved = $null
-    $script:Current = $null
     Clear-Host
 }
 
@@ -460,13 +458,15 @@ function Start-WGTerminal {
     $manifest = Join-Path $PSScriptRoot 'WGTerminal.psd1'
     $inner = "Import-Module '$($manifest -replace "'", "''")'; Set-WGTheme $Theme -Font $Font -Size $Size -Palette $Palette"
     if (-not $NoGreeting) { $inner += ' -Greeting' }
+    # opened from a Windows Terminal tab, the new window would inherit the variables Test-WGConhost looks at
+    $inner = 'Remove-Item Env:WT_SESSION, Env:TERM_PROGRAM, Env:ConEmuPID -ErrorAction SilentlyContinue; ' + $inner
     $cmd = '"{0}" -NoLogo -NoExit -Command "{1}"' -f $Shell, $inner
     # Windows 11 hands a new console to Windows Terminal, which ignores the font and colours:
     # conhost.exe named on the command line keeps the classic console window
     $conhost = Join-Path ([Environment]::SystemDirectory) 'conhost.exe'
     if (Test-Path $conhost) { $cmd = '"{0}" {1}' -f $conhost, $cmd }
     $id = [WGTerminal.Native]::StartInNewConsole($cmd, $title, (Get-Location -PSProvider FileSystem).Path)
-    Write-Verbose "Console WOPR lancee (PID $id)."
+    Write-Verbose "WOPR console started (PID $id)."
 }
 
 function Write-WGTyped {
