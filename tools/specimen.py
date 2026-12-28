@@ -6,8 +6,9 @@ TEXT = ['GREETINGS PROFESSOR FALKEN.', '', 'Hello.', '', 'HOW ARE YOU FEELING TO
         "I'm fine. How are you?", '', 'SHALL WE PLAY A GAME?  (311) 437-8739',
         r'PS C:\Users\falken> Get-ChildItem -Path ~ | Where-Object { $_.Length -gt 1kb }',
         '┌──────┬─────┐ ╔═════╗ àéèêëîïôùûüç ÀÉÈÊÇ œ€ «déjà vu» ░▒▓█',
-        '│ WOPR │ ok  │ ║ 0 1 ║ !"#$%&\'()*+,-./:;<=>?@[\]^_`{|}~',
-        '└──────┴─────┘ ╚═════╝ abcdefghijklmnopqrstuvwxyz 0123456789']
+        '│ WOPR │ ok  │ ║ 0 1 ║ !"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~',
+        '└──────┴─────┘ ╚═════╝ abcdefghijklmnopqrstuvwxyz 0123456789',
+        'Μῆνιν ἄειδε, θεά, Πηληϊάδεω Ἀχιλῆος   ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ']
 themes = {'Movie': ((0xA8, 0xF1, 0xFE), (0x12, 0x15, 0x2D)), 'Comfort': ((0x6E, 0xEB, 0x9A), (2, 5, 3)),
           'Faithful': ((0x8A, 0xD2, 0xFF), (0x26, 0x23, 0x24))}
 w, h = int(px * 0.4), px

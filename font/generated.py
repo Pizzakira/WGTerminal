@@ -1,5 +1,8 @@
-"""Glyphs derived by rule rather than drawn by hand: accented letters, box drawing, block elements.
+"""Glyphs derived by rule rather than drawn by hand: accented letters (Latin and Greek), box drawing, block
+elements.
 All of them stay on the 8x10 dot matrix of the film terminal so that they render like the rest."""
+import unicodedata
+
 COLS, ROWS = 8, 10
 BLANK = ['.' * COLS] * ROWS
 
@@ -78,6 +81,72 @@ def accented_dotless(base):
     body = list(base[ord('i')])
     body[0] = body[1] = '.' * COLS
     return body
+
+
+# ---------------------------------------------------------------- accented Greek (monotonic and polytonic)
+# Same principle as the Latin accents: marks on rows 0-1, capitals redrawn 5 rows high under them (rather
+# than beside them, where a cell of 8 dots has no room), iota subscript on rows 8-9. The marks of a letter
+# come from its Unicode decomposition. In two rows of dots a breathing is a small hook, open to the left
+# (smooth) or to the right (rough).
+GRAVE, ACUTE, TILDE, MACRON, BREVE, DIAERESIS = '\u0300', '\u0301', '\u0342', '\u0304', '\u0306', '\u0308'
+SMOOTH, ROUGH, IOTA_SUB = '\u0313', '\u0314', '\u0345'
+GREEK_MARKS = {     # for the 6-dot letters, axis between columns 2 and 3
+    '': ['........', '........'],
+    GRAVE: ACCENTS['grave'][0], ACUTE: ACCENTS['acute'][0], TILDE: ACCENTS['tilde'][0],
+    DIAERESIS: ACCENTS['diaeresis'][0], BREVE: ACCENTS['caron'][0], MACRON: ['........', '.####...'],
+    SMOOTH: ['..##....', '...#....'], ROUGH: ['..##....', '..#.....'],
+    SMOOTH + GRAVE: ['##.#....', '.#..#...'], ROUGH + GRAVE: ['##.#....', '#...#...'],
+    SMOOTH + ACUTE: ['##..#...', '.#.#....'], ROUGH + ACUTE: ['##..#...', '#..#....'],
+    SMOOTH + TILDE: ['##..#.#.', '.#.#.#..'], ROUGH + TILDE: ['##..#.#.', '#..#.#..'],
+    DIAERESIS + GRAVE: ['#.#..#..', '...#....'], DIAERESIS + ACUTE: ['#..#.#..', '..#.....'],
+    DIAERESIS + TILDE: ['#.#.##..', '.#.#....'],
+}
+GREEK_SMALL_CAPS = {
+    **{greek: SMALL_CAPS[latin] for greek, latin in zip('\u0391\u0395\u0399\u039f\u03a5', 'AEIOY')},
+    '\u0397': ['#....#..', '#....#..', '######..', '#....#..', '#....#..'],
+    '\u03a9': ['.#####..', '#.....#.', '#.....#.', '.#...#..', '###.###.'],
+    '\u03a1': ['#####...', '#....#..', '#####...', '#.......', '#.......'],
+}
+IOTA_SUBSCRIPT = place(['..#.....', '..##....'], 8)
+CENTRED = '\u0399\u03a5\u03a9\u03b9\u03c9 '      # letters whose axis is column 3, and the marks on their own
+
+
+def greek_marks(marks, centred):
+    rows = GREEK_MARKS[marks]
+    if centred and all(row[-2] == '.' for row in rows):    # one dot to the right, never into the next cell
+        rows = ['.' + row[:-1] for row in rows]
+    return place(rows, 0)
+
+
+def greek(base):
+    out = {}
+    for cp in (*range(0x370, 0x400), *range(0x1F00, 0x2000)):
+        letter, *marks = unicodedata.normalize('NFKD', chr(cp))
+        if not marks:
+            continue
+        above = ''.join(m for m in marks if m != IOTA_SUB)
+        if above not in GREEK_MARKS or any(unicodedata.combining(m) == 0 for m in marks):
+            continue
+        if letter == ' ':
+            body = BLANK
+        elif letter in GREEK_SMALL_CAPS:
+            body = place(GREEK_SMALL_CAPS[letter], 2)
+        else:
+            body = base.get(ord(letter)) or base[ord({'\u03bf': 'o'}[letter])]
+        layers = [body, greek_marks(above, letter in CENTRED)]
+        if IOTA_SUB in marks:
+            layers.append(IOTA_SUBSCRIPT)
+        out[cp] = overlay(*layers)
+    # combining marks: the console gives them a cell of their own, after the letter
+    for mark in (GRAVE, ACUTE, TILDE, MACRON, BREVE, DIAERESIS, SMOOTH, ROUGH):
+        out[ord(mark)] = greek_marks(mark, True)
+    out[0x345] = IOTA_SUBSCRIPT
+    out[0x302] = place(ACCENTS['circumflex'][1], 0)
+    out[0x305], out[0x332] = place(['.#####..'], 0), place(['.#####..'], 8)
+    out[0x323] = place(['...#....'], 8)          # dot below: uncertain letter in an edited papyrus
+    out[0x359] = place(['..#.#...', '...#....', '..#.#...'], 7)
+    out[0x374], out[0x375] = greek_marks(ACUTE, True), place(['...#....', '..#.....'], 7)    # numeral signs
+    return out
 
 
 # ---------------------------------------------------------------- box drawing
@@ -180,6 +249,7 @@ def blocks():
 def generated_glyphs(base):
     out = {}
     out.update(accented(base))
+    out.update(greek(base))
     out.update(box_drawing())
     out.update(blocks())
     return out

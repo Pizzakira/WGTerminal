@@ -4,7 +4,7 @@ Every glyph is an 8x10 dot matrix (the character cell of the terminal seen in Wa
 ASCII ones are the content of the character EPROM of the Solid State Music VB3 video board.
 Three fonts are produced from the same matrices:
 
-  WGTerminal        Faithful: every dot is a full 1x2.5 rectangle, exactly where the ROM puts it.
+  WGT Faithful      Faithful: every dot is a full 1x2.5 rectangle, exactly where the ROM puts it.
                     The plain data, and the starting point for a rendering of your own.
   WGT Movie         Movie: the same dots as they look in the film, where the spot of the beam is
                     wider than a dot and the phosphor glows: fat rounded dashes, thin scanline gaps.
@@ -28,7 +28,7 @@ DOT_W, DOT_H = 50, 100          # font units; cell = 400 x 1000 = 1 : 2.5
 UPM = ROWS * DOT_H              # so that a pixel size of 20 (or 40) maps one dot row to 2 (4) px
 ADVANCE = COLS * DOT_W
 ASCENT, DESCENT = 7 * DOT_H, 3 * DOT_H
-VERSION = '2.2'
+VERSION = '2.3'
 
 # The Movie rendering, fitted by eye to the film frames and consistent with the blur measured on
 # them by tools/fit.py (about 0.6 dot across, 0.3 row down).
@@ -129,7 +129,7 @@ def draw_movie(rows, pen):
 # another font when asked for a longer one (tested on build 17763: "WGTerminal Movie", 16
 # characters, gives Courier New).
 STYLES = {  # name: (family, pen function, description, anti-aliased, folder of redrawn glyphs)
-    'Faithful': ('WGTerminal', draw_faithful, 'every dot is a full block, as in the character ROM', False, None),
+    'Faithful': ('WGT Faithful', draw_faithful, 'every dot is a full block, as in the character ROM', False, None),
     'Movie': ('WGT Movie', draw_movie, 'fat glowing scanlines, as on the tube of the film', True, None),
     'Comfort': ('WGT Comfort', draw_movie, 'the Movie rendering with a few glyphs redrawn for legibility', True,
                 'src-comfort'),
@@ -146,6 +146,10 @@ ALIASES = {**{cp: 0x20 for cp in (0x2002, 0x2003, 0x2007, 0x2009, 0x200A, 0x202F
                                   0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF)},
            **{cp: 0x2D for cp in (0x2010, 0x2011, 0x2012, 0x2212)},
            0x25EF: 0x25CB, 0x23FA: 0x25CF, 0xFE0E: 0x20, 0xFE0F: 0x20,
+           # Greek letters drawn like a Latin one, variants of a letter, Greek punctuation
+           **{ord(g): ord(l) for g, l in zip('ΑΒΕΖΗΙΚΜΝΟΡΤΥΧϹϜϒοϲν', 'ABEZHIKMNOPTYXCFYocv')},
+           0x3BC: 0xB5, 0x3D5: 0x3C6, 0x3F0: 0x3BA, 0x3F1: 0x3C1, 0x3F5: 0x3B5, 0x3D6: 0x3C0, 0x3F4: 0x398,
+           0x3DB: 0x3C2, 0x3DA: 0x3C2, 0x3D8: 0x3D9, 0x3E0: 0x3E1, 0x37E: 0x3B, 0x387: 0xB7, 0x1FEF: 0x60, 0x1FBE: 0x3B9,
            0x2705: 0x2714, 0x274C: 0x2718, 0x2B50: 0x2605,
            **{cp: 0x20 for cp in range(0xD800, 0xDC00)}}
 
@@ -207,7 +211,7 @@ def build(style, outdir):
                 ulCodePageRange2=0x00020000 | 0x40000000 | 0x80000000,  # 850, 437
                 yStrikeoutPosition=3 * DOT_H + DOT_H // 2, yStrikeoutSize=DOT_H // 2,
                 version=4)
-    fb.font['OS/2'].ulCodePageRange1 = 0x00000001 | 0x40000000
+    fb.font['OS/2'].ulCodePageRange1 = 0x00000001 | 0x00000008 | 0x40000000  # 1252, 1253
     fb.font['OS/2'].ulCodePageRange2 = 0x00020000 | 0x80000000  # bit 49: cp850, bit 63: cp437
     fb.setupPost(isFixedPitch=1, underlinePosition=-2 * DOT_H, underlineThickness=DOT_H // 2)
     gasp = newTable('gasp')
